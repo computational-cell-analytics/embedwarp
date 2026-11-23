@@ -7,6 +7,8 @@ from .view import View2d, View3d
 # The label layers of the annotator that follow the view.
 LABEL_LAYERS = ("committed_objects", "auto_segmentation")
 IDENTITY = ((0.0, 0.0, 0.0), 1.0)
+# The micro-sam2 model whose embeddings the released EmbedWarp models are trained on.
+MODEL_TYPE = "hvit_s_cells"
 
 
 class AnnotatorView:
@@ -34,8 +36,12 @@ class AnnotatorView:
         state = AnnotatorState()
         if state.image_embeddings is None or state.predictor is None:
             raise RuntimeError("Compute the embeddings in the micro-sam annotator first.")
-        if not state.is_sam2:
-            raise RuntimeError("The view needs a micro-sam2 model (hvit_*).")
+        model_type = getattr(state.predictor, "model_type", None)
+        if model_type != MODEL_TYPE:
+            raise RuntimeError(
+                f"EmbedWarp needs the embeddings of {MODEL_TYPE}, not {model_type}: choose the model 'Microscopy' "
+                "of size 'small' in micro-sam and compute the embeddings again."
+            )
         return state
 
     def attach(self, state, model):

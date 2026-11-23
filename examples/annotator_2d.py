@@ -1,7 +1,7 @@
-"""The micro-sam2 annotator with the EmbedWarp view widget, on an example image from LIVECell.
+"""The micro-sam2 annotator with the EmbedWarp widget, on an example image from LIVECell.
 
-Compute nothing by hand: the annotator opens with the embeddings of the image. Choose a rotation and a
-magnification in the 'EmbedWarp view' widget, apply the view and annotate in it.
+Compute nothing by hand: the annotator opens with the embeddings of the image. Move the rotation and
+magnification sliders in the 'EmbedWarp' widget and annotate in the view.
 See https://doi.org/10.1038/s41592-021-01249-6 for details on the data.
 
 Usage: python examples/annotator_2d.py
@@ -24,14 +24,13 @@ DATA_CACHE = os.path.join(get_cache_directory(), "sample_data")
 def parse_args():
     parser = argparse.ArgumentParser(description="The annotator with rotated and magnified views of a 2d image")
     parser.add_argument("--checkpoint", default="embedwarp_lm_2d", help="Released EmbedWarp2d or path to one")
-    parser.add_argument("--model_type", default="hvit_s_cells", help="micro-sam2 model")
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
     image = imageio.imread(fetch_livecell_example_data(DATA_CACHE))
-    view_annotator(image, args.checkpoint, model_type=args.model_type)
+    view_annotator(image, args.checkpoint)
     napari.run()
 
 

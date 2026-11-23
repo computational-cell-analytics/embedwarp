@@ -9,8 +9,7 @@ import numpy as np
 
 import torch
 
-from ..inference import warp_embedding_3d
-from ..geometry import apply_affine, get_affine_2d, get_affine_3d, invert_affine
+from ..geometry import apply_affine, get_affine_2d, get_affine_3d, invert_affine, to_padded_frame_affine
 
 # How the embeddings of a view are obtained.
 MODES = ("embedwarp", "resample", "encode")
@@ -58,9 +57,47 @@ class View:
     def get_embeddings(self, affine, angles, scale, mode, view_data):
         raise NotImplementedError
 
+    def get_frame_extent(self):
+        """The size of the data in the square micro-sam2 encodes, per axis (x, y[, z]).
+
+        micro-sam2 resizes the longest side of an image or slice to its input size and pads the bottom and right,
+        so the embeddings of data that is not square hold padding.
+        """
+        from micro_sam.v2.transforms.resize import get_preprocess_shape
+
+        size = self.embeddings["input_size"]
+        new_h, new_w = get_preprocess_shape(*self.in_plane_shape, size)
+        extent = [new_w / size, new_h / size] + [1.0] * (self.spatial_dims - 2)
+        return torch.tensor(extent, device=self.device)
+
+    def get_extent_mask(self, grid_shape):
+        """Where the cells of an embedding grid hold the data rather than the padding, as (1, 1, *grid_shape)."""
+        extent = self.get_frame_extent()
+        h, w = grid_shape[-2:]
+        rows = (torch.arange(h, device=self.device) + 0.5) / h < extent[1]
+        cols = (torch.arange(w, device=self.device) + 0.5) / w < extent[0]
+        mask = (rows[:, None] & cols[None, :]).float()
+        return mask.expand(*grid_shape[:-2], h, w)[None, None]
+
+    def warp_level(self, level, frame_affine, background, angles=None, scales=None):
+        """Transforms one level of the embeddings to the view, in the padded square that micro-sam2 encodes.
+
+        EmbedWarp predicts the level when angles are given, else it is resampled. Sources in the padding take the
+        background, and the padding of the view keeps the embeddings of the data.
+        """
+        extent = self.get_extent_mask(level.shape[2:])
+        source = torch.where(extent > 0, level, background)
+        if angles is None:
+            warped = apply_affine(source, frame_affine, background=background)
+        else:
+            mask = apply_affine(extent, frame_affine, mode="nearest")
+            warped = self.model(source, angles, scales=scales, affine=frame_affine, mask=mask, background=background)
+        return torch.where(extent > 0, warped, level)
+
     def transform_data(self, affine):
         tensor = self.to_volume(self.data)
-        fill = tensor.flatten(2).median(dim=2).values.view(1, -1, *([1] * (tensor.ndim - 2)))
+        # The region outside the data shows as black; its embeddings come from get_background.
+        fill = tensor.flatten(2).min(dim=2).values.view(1, -1, *([1] * (tensor.ndim - 2)))
         with_channels = self.data.ndim > self.spatial_dims
         view = self.from_volume(apply_affine(tensor, affine, background=fill), with_channels)
         if np.issubdtype(self.data.dtype, np.integer):
@@ -120,6 +157,10 @@ class View2d(View):
     """The views of an image, (H, W) or (H, W, C), for the image predictor of micro-sam2."""
     spatial_dims = 2
 
+    @property
+    def in_plane_shape(self):
+        return self.data.shape[:2]
+
     def get_affine(self, angles, scale):
         angles = torch.tensor([float(angles)], device=self.device)
         scales = torch.tensor([float(scale)], device=self.device)
@@ -159,17 +200,17 @@ class View2d(View):
             features, high_res_feats = self.encode(to_image(view_data))
         else:
             background, background_levels = self.get_background()
+            frame_affine = to_padded_frame_affine(affine, self.get_frame_extent())
             features = to_tensor(self.embeddings["features"], self.device)
             if mode == "embedwarp":
                 angles = torch.tensor([float(angles)], device=self.device)
                 scales = torch.tensor([float(scale)], device=self.device)
-                mask = apply_affine(torch.ones_like(features[:, :1]), affine, mode="nearest")
-                features = self.model(features, angles, scales=scales, affine=affine, mask=mask, background=background)
+                features = self.warp_level(features, frame_affine, background, angles, scales)
             else:
-                features = apply_affine(features, affine, background=background)
+                features = self.warp_level(features, frame_affine, background)
             # EmbedWarp predicts the embedding the decoders read first; the finer levels are resampled.
             high_res_feats = [
-                apply_affine(to_tensor(level, self.device), affine, background=level_background)
+                self.warp_level(to_tensor(level, self.device), frame_affine, level_background)
                 for level, level_background in zip(self.embeddings["high_res_feats"], background_levels)
             ]
         view_embeddings = {
@@ -190,6 +231,10 @@ class View3d(View):
     def __init__(self, predictor, data, embeddings, model=None):
         super().__init__(predictor, data, embeddings, model)
         self.norm_bounds = None
+
+    @property
+    def in_plane_shape(self):
+        return self.data.shape[1:3]
 
     def get_affine(self, angles, scale):
         angles = torch.tensor([[float(angle) for angle in angles]], device=self.device)
@@ -234,15 +279,16 @@ class View3d(View):
             raise ValueError("The EmbedWarp3d models are trained for rotations only: use scale 1.")
 
         background, *background_levels = self.get_background()
+        frame_affine = to_padded_frame_affine(affine, self.get_frame_extent())
         features = self.to_stack(self.embeddings["features"])
         if mode == "embedwarp":
             angles = torch.tensor([[float(angle) for angle in angles]], device=self.device)
-            features, _ = warp_embedding_3d(self.model, features, angles, self.data.shape, background=background)
+            features = self.warp_level(features, frame_affine, background, angles)
         else:
-            features = apply_affine(features, affine, background=background)
+            features = self.warp_level(features, frame_affine, background)
         # EmbedWarp predicts the embedding the decoders read first; the finer levels are resampled.
         fpn = [
-            self.from_stack(apply_affine(self.to_stack(level), affine, background=level_background), level)
+            self.from_stack(self.warp_level(self.to_stack(level), frame_affine, level_background), level)
             for level, level_background in zip(self.embeddings["fpn"], background_levels)
         ]
         return {

@@ -75,6 +75,23 @@ def invert_affine(affine):
     return inverse
 
 
+def to_padded_frame_affine(affine, extent):
+    """An affine of the data in the normalized coordinates of a frame that holds the data at its top left.
+
+    An encoder that pads the data to a square at the bottom and right sees it in such a frame. extent is the
+    (d,) size of the data relative to the frame per axis, ordered (x, y[, z]). The transform stays about the
+    centre of the data, and the frame affine resamples a grid of the frame, such as an embedding.
+    """
+    dims = extent.numel()
+    extent = extent.to(device=affine.device, dtype=affine.dtype)
+    matrix, translation = affine[:, :, :dims], affine[:, :, dims]
+    frame_matrix = extent[None, :, None] * matrix / extent[None, None, :]
+    eye = torch.eye(dims, device=affine.device, dtype=affine.dtype)[None]
+    offset = (extent - 1.0)[None, :, None]
+    frame_translation = extent[None] * translation + ((eye - frame_matrix) @ offset)[..., 0]
+    return torch.cat([frame_matrix, frame_translation[..., None]], dim=2)
+
+
 def get_rotation_matrices_3d(angles_deg):
     """The (B, 3, 3) right-handed rotation matrices R = Rz @ Ry @ Rx for (z, y, x) angles in degrees.
 

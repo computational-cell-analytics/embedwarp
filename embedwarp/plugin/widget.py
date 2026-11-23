@@ -1,15 +1,29 @@
+import os
+
 from qtpy import QtWidgets, QtCore
 from superqt import QLabeledSlider, QLabeledDoubleSlider
 
-from .view import MODES
 from ..model import load_embedwarp
-from .annotator import AnnotatorView
+from .annotator import MODEL_TYPE, AnnotatorView
 
-MODE_LABELS = {
-    "embedwarp": "EmbedWarp (predict the embeddings)",
-    "resample": "Resample the embeddings",
-    "encode": "Encode again (slow)",
+# The released EmbedWarp models for micro-sam2, see `embedwarp.model.MODELS`.
+MODEL_LABELS = {
+    "embedwarp_lm_2d": "Light Microscopy (2D)",
+    "embedwarp_lm_3d": "Light Microscopy (3D)",
+    "embedwarp_em_3d": "Electron Microscopy (3D)",
 }
+
+
+def make_group():
+    """A box with a form layout, for one section of the widget."""
+    box = QtWidgets.QGroupBox()
+    form = QtWidgets.QFormLayout(box)
+    form.setContentsMargins(10, 10, 10, 10)
+    form.setHorizontalSpacing(10)
+    form.setVerticalSpacing(8)
+    form.setLabelAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+    form.setFieldGrowthPolicy(QtWidgets.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+    return box, form
 
 
 class ViewWidget(QtWidgets.QWidget):
@@ -24,22 +38,32 @@ class ViewWidget(QtWidgets.QWidget):
         self.annotator_view = AnnotatorView(napari_viewer)
         self.model = None
         self.model_path = None
+        self.is_volume = None
 
-        self.form = layout = QtWidgets.QFormLayout(self)
-        self.mode = QtWidgets.QComboBox()
-        for mode in MODES:
-            self.mode.addItem(MODE_LABELS[mode], mode)
-        layout.addRow("Embeddings", self.mode)
+        outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(12, 12, 12, 12)
+        outer.setSpacing(12)
 
-        self.checkpoint = QtWidgets.QLineEdit()
-        self.checkpoint.setPlaceholderText("Name of a released model or path to a checkpoint")
+        model_box, model_form = make_group()
+        self.model_choice = QtWidgets.QComboBox()
+        self.model_choice.setPlaceholderText("Compute the embeddings first")
+        self.model_choice.currentIndexChanged.connect(self.update_model)
+        model_form.addRow("Model", self.model_choice)
+
+        self.custom_weights = QtWidgets.QLineEdit()
+        self.custom_weights.setPlaceholderText("Optional: your own checkpoint")
+        self.custom_weights.editingFinished.connect(self.update_model)
         browse = QtWidgets.QPushButton("Browse")
         browse.clicked.connect(self.browse_checkpoint)
-        checkpoint_row = QtWidgets.QHBoxLayout()
-        checkpoint_row.addWidget(self.checkpoint)
-        checkpoint_row.addWidget(browse)
-        layout.addRow("Model", checkpoint_row)
+        weights_row = QtWidgets.QHBoxLayout()
+        weights_row.setSpacing(6)
+        weights_row.addWidget(self.custom_weights)
+        weights_row.addWidget(browse)
+        model_form.addRow("Custom Weights", weights_row)
+        outer.addWidget(model_box)
 
+        view_box, layout = make_group()
+        self.form = layout
         self.angles = []
         for label in ("Rotation (z)", "Tilt (y)", "Tilt (x)"):
             angle = QLabeledSlider(QtCore.Qt.Orientation.Horizontal)
@@ -62,50 +86,90 @@ class ViewWidget(QtWidgets.QWidget):
         self.scale.valueChanged.connect(self.preview_view)
         layout.addRow("Magnification", self.scale)
 
-        apply_button = QtWidgets.QPushButton("Apply view")
-        apply_button.clicked.connect(self.apply_view)
-        reset_button = QtWidgets.QPushButton("Original view")
+        reset_button = QtWidgets.QPushButton("Reset to Original View")
         reset_button.clicked.connect(self.reset_view)
         button_row = QtWidgets.QHBoxLayout()
-        button_row.addWidget(apply_button)
+        button_row.setContentsMargins(0, 6, 0, 0)
         button_row.addWidget(reset_button)
         layout.addRow(button_row)
+        outer.addWidget(view_box)
 
         self.status = QtWidgets.QLabel()
         self.status.setWordWrap(True)
-        layout.addRow(self.status)
-        self.show_tilts()
+        self.status.setContentsMargins(4, 0, 4, 0)
+        outer.addWidget(self.status)
+        outer.addStretch(1)
+        self.show_controls()
 
-    def show_tilts(self):
-        """Shows the tilts for a volume only: an image rotates in its plane."""
+    def set_model_options(self, names):
+        current = self.model_choice.currentData()
+        self.model_choice.blockSignals(True)
+        self.model_choice.clear()
+        for name in names:
+            self.model_choice.addItem(MODEL_LABELS[name], name)
+        if current in names:
+            self.model_choice.setCurrentIndex(self.model_choice.findData(current))
+        self.model_choice.blockSignals(False)
+
+    def update_model(self):
+        """Applies the current view with another model; the original view does not use the model."""
+        if any(angle.value() != 0 for angle in self.angles) or self.scale.value() != 1.0:
+            self.apply_view()
+
+    def select_model(self, checkpoint):
+        """Selects a released model by its name, or else sets checkpoint as the custom weights."""
+        index = self.model_choice.findData(checkpoint)
+        if index >= 0:
+            self.model_choice.setCurrentIndex(index)
+        else:
+            self.custom_weights.setText(str(checkpoint))
+
+    def show_controls(self):
+        """Shows the controls and models that fit the data: tilts for a volume, magnification for an image.
+
+        An image rotates in its plane, and the EmbedWarp3d models are trained for rotations only.
+        """
         try:
             state = self.annotator_view.get_state()
         except RuntimeError:
             return
         is_volume = "fpn" in state.image_embeddings
+        if is_volume == self.is_volume:
+            return
+        self.is_volume = is_volume
         for angle in self.angles[1:]:
             self.form.setRowVisible(angle, is_volume)
+        self.form.setRowVisible(self.scale, not is_volume)
+        self.set_model_options([name for name in MODEL_LABELS if name.endswith("_3d") == is_volume])
 
     def browse_checkpoint(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "EmbedWarp checkpoint", "", "Checkpoints (*.pt)")
         if path:
-            self.checkpoint.setText(path)
+            self.custom_weights.setText(path)
+            self.update_model()
 
     def get_model(self):
-        path = self.checkpoint.text().strip()
-        if not path:
+        custom_weights = self.custom_weights.text().strip()
+        # Names of released models are not accepted here: the dropdown holds the ones for micro-sam2.
+        if custom_weights and not os.path.isfile(custom_weights):
+            raise FileNotFoundError(f"The custom weights {custom_weights!r} are not a checkpoint file.")
+        checkpoint = custom_weights or self.model_choice.currentData()
+        if checkpoint is None:
             return None
-        if path != self.model_path:
-            self.model, self.model_path = load_embedwarp(path), path
+        if checkpoint != self.model_path:
+            self.model, self.model_path = load_embedwarp(checkpoint), checkpoint
+        if self.is_volume is not None and (self.model.spatial_dims == 3) != self.is_volume:
+            data = "a volume" if self.is_volume else "an image"
+            raise ValueError(f"This is a {self.model.spatial_dims}d EmbedWarp model, which does not fit {data}.")
         return self.model
 
     def set_view(self, angles, scale):
-        self.show_tilts()
-        mode = self.mode.currentData()
+        self.show_controls()
         try:
-            self.annotator_view.set_view(angles, scale, mode, self.get_model() if mode == "embedwarp" else None)
+            self.annotator_view.set_view(angles, scale, model=self.get_model())
         except (RuntimeError, ValueError, OSError) as error:
             self.status.setText(str(error))
+            self.restore_view()
             return
         self.status.setText(f"View: rotation {tuple(angles)} deg, magnification {scale:g}.")
 
@@ -113,7 +177,7 @@ class ViewWidget(QtWidgets.QWidget):
         return [float(angle.value()) for angle in self.angles]
 
     def preview_view(self):
-        self.show_tilts()
+        self.show_controls()
         try:
             self.annotator_view.preview(self.get_angles(), self.scale.value())
         except RuntimeError as error:
@@ -125,23 +189,34 @@ class ViewWidget(QtWidgets.QWidget):
         self.update_timer.stop()
         self.set_view(self.get_angles(), self.scale.value())
 
-    def reset_view(self):
-        self.update_timer.stop()
-        for slider, value in [*((angle, 0) for angle in self.angles), (self.scale, 1.0)]:
+    def set_sliders(self, angles, scale):
+        for slider, value in [*zip(self.angles, angles), (self.scale, scale)]:
             slider.blockSignals(True)
             slider.setValue(value)
             slider.blockSignals(False)
+
+    def restore_view(self):
+        """Shows the last view that was applied again, so that the image matches its embeddings."""
+        angles, scale = self.annotator_view.transform
+        self.set_sliders([round(angle) for angle in angles], scale)
+        try:
+            self.annotator_view.preview(angles, scale)
+        except RuntimeError:
+            pass
+
+    def reset_view(self):
+        self.update_timer.stop()
+        self.set_sliders([0, 0, 0], 1.0)
         self.set_view([0.0, 0.0, 0.0], 1.0)
 
 
 def view_annotator(image, checkpoint_path=None, **annotator_kwargs):
-    """Starts the annotator of micro-sam2 with the view widget docked next to it.
+    """Starts the annotator of micro-sam2 with the view widget docked next to it, with the model EmbedWarp needs.
 
     Args:
         image: The image or volume.
-        checkpoint_path: The name of a released EmbedWarp model, or the path to a checkpoint, for the
-            'embedwarp' mode of the widget.
-        annotator_kwargs: The arguments of `micro_sam.sam_annotator.annotator.annotator`.
+        checkpoint_path: The name of a released EmbedWarp model, or the path to a checkpoint.
+        annotator_kwargs: Further arguments of `micro_sam.sam_annotator.annotator.annotator`, except model_type.
 
     Returns:
         The napari viewer.
@@ -149,9 +224,9 @@ def view_annotator(image, checkpoint_path=None, **annotator_kwargs):
     """
     from micro_sam.sam_annotator.annotator import annotator
 
-    viewer = annotator(image, return_viewer=True, **annotator_kwargs)
+    viewer = annotator(image, model_type=MODEL_TYPE, return_viewer=True, **annotator_kwargs)
     widget = ViewWidget(viewer)
     if checkpoint_path is not None:
-        widget.checkpoint.setText(checkpoint_path)
-    viewer.window.add_dock_widget(widget, name="EmbedWarp view")
+        widget.select_model(checkpoint_path)
+    viewer.window.add_dock_widget(widget, name="EmbedWarp")
     return viewer, widget

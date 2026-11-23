@@ -7,4 +7,4 @@ contributions:
       title: Rotate and magnify the view of the micro-sam2 annotator
   widgets:
     - command: embedwarp.view_widget
-      display_name: View for micro-sam2
+      display_name: EmbedWarp

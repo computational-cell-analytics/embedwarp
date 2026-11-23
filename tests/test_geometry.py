@@ -2,7 +2,7 @@ import torch
 
 from embedwarp.geometry import (
     apply_affine, center_view, get_affine_2d, get_affine_3d, get_rotation_angle_3d, invert_affine, sample_view_2d,
-    sample_view_3d, valid_mask_3d, view_mask_2d,
+    sample_view_3d, to_padded_frame_affine, valid_mask_3d, view_mask_2d,
 )
 
 
@@ -67,3 +67,26 @@ def test_invert_affine_restores_the_view():
 def test_rotation_angle_3d():
     angles = torch.tensor([[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [0.0, -45.0, 0.0], [90.0, 90.0, 0.0]])
     assert torch.allclose(get_rotation_angle_3d(angles), torch.tensor([0.0, 30.0, 45.0, 120.0]), atol=1e-3)
+
+
+def test_padded_frame_affine_rotates_about_the_data():
+    image = torch.rand(1, 1, 8, 16)
+    frame = torch.zeros(1, 1, 16, 16)
+    frame[:, :, :8] = image
+    affine = get_affine_2d(torch.tensor([180.0]), view_shape=(8, 16))
+    rotated = apply_affine(frame, to_padded_frame_affine(affine, torch.tensor([1.0, 0.5])))
+    assert torch.allclose(rotated[:, :, :8], torch.rot90(image, 2, dims=(2, 3)), atol=1e-4)
+
+
+def test_padded_frame_affine_rotates_about_the_data_3d():
+    volume = torch.rand(1, 1, 4, 16, 8)
+    frame = torch.zeros(1, 1, 4, 16, 16)
+    frame[..., :8] = volume
+    affine = get_affine_3d(torch.tensor([[180.0, 0.0, 0.0]]), (4, 16, 8))
+    rotated = apply_affine(frame, to_padded_frame_affine(affine, torch.tensor([0.5, 1.0, 1.0])))
+    assert torch.allclose(rotated[..., :8], torch.rot90(volume, 2, dims=(3, 4)), atol=1e-4)
+
+
+def test_padded_frame_affine_of_a_square_is_the_affine():
+    affine = get_affine_2d(torch.tensor([30.0]), torch.tensor([1.5]))
+    assert torch.allclose(to_padded_frame_affine(affine, torch.ones(2)), affine)

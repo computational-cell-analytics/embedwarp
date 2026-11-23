@@ -77,9 +77,10 @@ Training needs no labels: the frozen encoder gives the target. For another encod
 
 ## Views in the micro-sam2 annotator
 
-With embedwarp installed next to micro-sam, napari has the widget `Plugins > EmbedWarp > View for micro-sam2`.
+With embedwarp installed next to micro-sam, napari has the widget `Plugins > EmbedWarp`.
 It rotates and magnifies the view of a running annotator, for images and volumes: the image, the segmentations and
-the embeddings follow, and the annotator segments in the new view.
+the embeddings follow, and the annotator segments in the new view. The widget needs the embeddings of
+`hvit_s_cells` (the model 'Microscopy' of size 'small'), which the released EmbedWarp models are trained on.
 
 `examples/annotator_2d.py` and `examples/annotator_3d.py` start the annotator with the widget docked on example
 data, `scripts/annotator.py` on your own.
