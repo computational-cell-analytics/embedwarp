@@ -1,8 +1,8 @@
 import torch
 
-from embedwarp.model import EmbedWarp2d, EmbedWarp3d, export_embedwarp, load_embedwarp
-from embedwarp.geometry import apply_affine, get_affine_2d, get_affine_3d
 from embedwarp.inference import warp_embedding_2d, warp_embedding_3d
+from embedwarp.geometry import apply_affine, get_affine_2d, get_affine_3d
+from embedwarp.model import EmbedWarp2d, EmbedWarp3d, export_embedwarp, load_embedwarp
 
 
 def randomize_output_layer(model):

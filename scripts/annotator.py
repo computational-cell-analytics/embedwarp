@@ -1,10 +1,11 @@
-"""Start the micro-sam2 annotator with the EmbedWarp view widget docked next to it.
+"""Start the micro-sam2 annotator with the EmbedWarp view widget docked next to it, for your own data.
 
 The widget is also a napari plugin: once embedwarp is installed, it is in the Plugins menu of napari and attaches
 to an annotator of micro-sam that was started in any other way.
 
-Usage: python scripts/annotator.py --image image.tif --checkpoint lm2d.pt
-       python scripts/annotator.py --image volume.h5 --key raw --checkpoint lm3d.pt
+Usage:
+    python scripts/annotator.py --image image.tif --checkpoint embedwarp_lm_2d.pt
+    python scripts/annotator.py --image volume.h5 --key raw --checkpoint embedwarp_lm_3d.pt
 """
 
 import argparse
@@ -13,9 +14,7 @@ import napari
 
 from elf.io import open_file
 
-from micro_sam.sam_annotator.annotator import annotator
-
-from embedwarp.plugin.widget import ViewWidget
+from embedwarp.plugin.widget import view_annotator
 
 
 def parse_args():
@@ -32,11 +31,7 @@ def main():
     args = parse_args()
     with open_file(args.image, "r") as f:
         image = f[args.key][:]
-    viewer = annotator(image, ndim=args.ndim, model_type=args.model_type, return_viewer=True)
-    widget = ViewWidget(viewer)
-    if args.checkpoint is not None:
-        widget.checkpoint.setText(args.checkpoint)
-    viewer.window.add_dock_widget(widget, name="EmbedWarp view")
+    view_annotator(image, args.checkpoint, ndim=args.ndim, model_type=args.model_type)
     napari.run()
 
 

@@ -159,9 +159,7 @@ class View2d(View):
                 angles = torch.tensor([float(angles)], device=self.device)
                 scales = torch.tensor([float(scale)], device=self.device)
                 mask = apply_affine(torch.ones_like(features[:, :1]), affine, mode="nearest")
-                features = self.model(
-                    features, angles, scales=scales, affine=affine, mask=mask, background=background
-                )
+                features = self.model(features, angles, scales=scales, affine=affine, mask=mask, background=background)
             else:
                 features = apply_affine(features, affine, background=background)
             # EmbedWarp predicts the embedding the decoders read first; the finer levels are resampled.
@@ -206,9 +204,7 @@ class View3d(View):
 
         if self.norm_bounds is None:
             self.norm_bounds = _volume_normalization_bounds(self.data)
-        return precompute_image_embeddings(
-            self.predictor, volume, ndim=3, norm_bounds=self.norm_bounds, verbose=False
-        )
+        return precompute_image_embeddings(self.predictor, volume, ndim=3, norm_bounds=self.norm_bounds, verbose=False)
 
     def get_background(self):
         """The embeddings of an empty slice with the median intensity of the volume."""

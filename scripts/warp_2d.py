@@ -3,7 +3,7 @@
 The view is the centre of the image. Its embedding from micro-sam2 (uSAM2) is warped to the rotated and magnified
 view, and compared with the embedding of that view from the encoder, the result EmbedWarp replaces.
 
-Usage: python scripts/warp_2d.py --image image.tif --checkpoint lm2d.pt --angle 30 --scale 1.5
+Usage: python scripts/warp_2d.py --image image.tif --checkpoint embedwarp_lm_2d.pt --angle 30 --scale 1.5
 """
 
 import argparse
@@ -15,8 +15,8 @@ import torch
 import torch.nn.functional as F
 
 from embedwarp.model import load_embedwarp
-from embedwarp.encoder import USAM2Encoder
 from embedwarp.data.image import build_canvas
+from embedwarp.encoder import MicroSAM2Encoder
 from embedwarp.inference import warp_embedding_2d
 from embedwarp.geometry import apply_affine, get_affine_2d, sample_view_2d
 
@@ -41,7 +41,7 @@ def masked_cosine(a, b, mask):
 def main():
     args = parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    encoder = USAM2Encoder(args.model_type, device=device)
+    encoder = MicroSAM2Encoder(args.model_type, device=device)
     model = load_embedwarp(args.checkpoint, device=device)
 
     image = imageio.imread(args.image)

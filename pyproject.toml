@@ -7,19 +7,35 @@ name = "embedwarp"
 description = "EmbedWarp: Transform the Embedding, Not the Input"
 readme = "README.md"
 license = {file = "LICENSE"}
-requires-python = ">=3.10"
+authors = [{name = "Anwai Archit"}, {name = "Muege Tekin"}]
+requires-python = ">=3.11"
 dynamic = ["version"]
-dependencies = ["numpy", "torch"]
+classifiers = [
+    "Framework :: napari",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = ["numpy", "torch>=2.5"]
 
 [project.optional-dependencies]
-training = ["imageio", "python-elf", "tensorboard", "torch-em", "torchvision"]
-plugin = ["napari", "qtpy"]
+training = ["imageio", "python-elf>=0.9", "tensorboard", "torch-em>=0.10.8", "torchvision"]
+plugin = ["napari>=0.7.1,<0.11", "qtpy"]
+
+[project.urls]
+"Bug Tracker" = "https://github.com/computational-cell-analytics/embedwarp/issues"
+"Source Code" = "https://github.com/computational-cell-analytics/embedwarp"
 
 [project.entry-points."napari.manifest"]
 embedwarp = "embedwarp:napari.yaml"
-
-[project.urls]
-Repository = "https://github.com/computational-cell-analytics/embedwarp"
 
 [tool.setuptools.dynamic]
 version = {attr = "embedwarp.__version__.__version__"}

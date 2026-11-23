@@ -12,8 +12,8 @@ from argparse import BooleanOptionalAction
 
 from embedwarp.model import EmbedWarp3d
 from embedwarp.data import ContextVolumeDataset
-from embedwarp.encoder import SliceEncoder, USAM2Encoder
 from embedwarp.training import get_loader, train_embedwarp
+from embedwarp.encoder import SliceEncoder, MicroSAM2Encoder
 
 
 def parse_args():
@@ -41,16 +41,13 @@ def parse_args():
     parser.add_argument("--slice_batch_size", type=int, default=16, help="Slices per encoder pass")
     parser.add_argument("--hidden_dim", type=int, default=64, help="Channels of the residual network")
     parser.add_argument("--num_blocks", type=int, default=4, help="Number of FiLM residual blocks")
-    parser.add_argument("--compile", action=BooleanOptionalAction, default=True, help="Compile model and encoder")
     parser.add_argument("--resume", action=BooleanOptionalAction, default=True, help="Continue an existing run")
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
-    image_encoder = USAM2Encoder(
-        args.model_type, checkpoint_path=args.encoder_checkpoint, compile_encoder=args.compile
-    )
+    image_encoder = MicroSAM2Encoder(args.model_type, checkpoint_path=args.encoder_checkpoint, compile_encoder=True)
     encoder = SliceEncoder(image_encoder, target_size=image_encoder.image_size, slice_batch_size=args.slice_batch_size)
     model = EmbedWarp3d(
         in_channels=encoder.embed_dim, hidden_dim=args.hidden_dim, num_blocks=args.num_blocks, mask_residual=True
@@ -71,7 +68,7 @@ def main():
         train_loader=get_loader(train_dataset, args.batch_size, args.num_workers, shuffle=True),
         val_loader=get_loader(val_dataset, args.batch_size, min(args.num_workers, 4), shuffle=False),
         n_iterations=args.n_iterations, lr=args.lr, save_root=args.save_root, resume=args.resume,
-        compile_model=args.compile, view_shape=tuple(args.view_shape), mixed_precision_dtype="bfloat16",
+        view_shape=tuple(args.view_shape), mixed_precision_dtype="bfloat16",
     )
     print(f"Best checkpoint: {best_checkpoint}")
 

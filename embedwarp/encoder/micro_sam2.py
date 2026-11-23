@@ -23,7 +23,7 @@ class SAM2ImageEmbedding(nn.Module):
         return features
 
 
-class USAM2Encoder(Encoder):
+class MicroSAM2Encoder(Encoder):
     """The image encoder of micro-sam2 (uSAM2), the example of an encoder for EmbedWarp.
 
     It maps a 1024 x 1024 image to a 64 x 64 embedding with 256 channels. Wrap it in

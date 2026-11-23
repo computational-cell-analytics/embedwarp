@@ -3,7 +3,7 @@
 The view is the centre of the volume. Its slice-wise embedding from micro-sam2 (uSAM2) is warped to the rotated
 view, and compared with the embedding of that view from the encoder, the result EmbedWarp replaces.
 
-Usage: python scripts/warp_3d.py --volume volume.h5 --key raw --checkpoint lm3d.pt --angles 30 0 0
+Usage: python scripts/warp_3d.py --volume volume.h5 --key raw --checkpoint embedwarp_lm_3d.pt --angles 30 0 0
 """
 
 import argparse
@@ -16,7 +16,7 @@ import torch.nn.functional as F
 from embedwarp.model import load_embedwarp
 from embedwarp.data import ContextVolumeDataset
 from embedwarp.inference import warp_embedding_3d
-from embedwarp.encoder import SliceEncoder, USAM2Encoder
+from embedwarp.encoder import SliceEncoder, MicroSAM2Encoder
 from embedwarp.geometry import apply_affine, center_view, get_affine_3d, sample_view_3d
 
 
@@ -47,7 +47,7 @@ def masked_cosine(a, b, mask):
 def main():
     args = parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    image_encoder = USAM2Encoder(args.model_type, device=device)
+    image_encoder = MicroSAM2Encoder(args.model_type, device=device)
     encoder = SliceEncoder(image_encoder, target_size=image_encoder.image_size)
     model = load_embedwarp(args.checkpoint, device=device)
 

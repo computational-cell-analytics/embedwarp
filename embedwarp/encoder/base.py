@@ -6,7 +6,7 @@ class Encoder:
     """The frozen encoder whose embeddings EmbedWarp warps.
 
     EmbedWarp is trained for one encoder: it learns to predict what that encoder returns for a transformed input.
-    To train it for a new encoder, subclass this and implement `encode`, see `embedwarp.encoder.USAM2Encoder`.
+    To train it for a new encoder, subclass this and implement `encode`, see `embedwarp.encoder.MicroSAM2Encoder`.
 
     The inputs hold intensities in [0, 255], with the shape (B, C, H, W) for an image encoder and
     (B, C, D, H, W) for an encoder of volumes. The embeddings have the shape (B, embed_dim, ...).

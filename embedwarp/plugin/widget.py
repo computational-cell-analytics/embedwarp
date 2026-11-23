@@ -1,7 +1,7 @@
 from qtpy import QtWidgets
 
-from ..model import load_embedwarp
 from .view import MODES
+from ..model import load_embedwarp
 from .annotator import AnnotatorView
 
 MODE_LABELS = {
@@ -96,3 +96,25 @@ class ViewWidget(QtWidgets.QWidget):
             angle.setValue(0.0)
         self.scale.setValue(1.0)
         self.set_view([0.0, 0.0, 0.0], 1.0)
+
+
+def view_annotator(image, checkpoint_path=None, **annotator_kwargs):
+    """Starts the annotator of micro-sam2 with the view widget docked next to it.
+
+    Args:
+        image: The image or volume.
+        checkpoint_path: The path to the EmbedWarp checkpoint for the 'embedwarp' mode of the widget.
+        annotator_kwargs: The arguments of `micro_sam.sam_annotator.annotator.annotator`.
+
+    Returns:
+        The napari viewer.
+        The view widget.
+    """
+    from micro_sam.sam_annotator.annotator import annotator
+
+    viewer = annotator(image, return_viewer=True, **annotator_kwargs)
+    widget = ViewWidget(viewer)
+    if checkpoint_path is not None:
+        widget.checkpoint.setText(checkpoint_path)
+    viewer.window.add_dock_widget(widget, name="EmbedWarp view")
+    return viewer, widget

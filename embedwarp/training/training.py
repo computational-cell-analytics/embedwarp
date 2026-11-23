@@ -4,8 +4,8 @@ import torch
 from torch.utils.data import DataLoader
 
 from ..model import EmbedWarp3d
-from .loss import MaskedEmbeddingLoss
 from .logger import EmbedWarpLogger
+from .loss import MaskedEmbeddingLoss
 from .trainer import EmbedWarp2dTrainer, EmbedWarp3dTrainer
 
 
