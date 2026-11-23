@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "embedwarp"
+description = "EmbedWarp: Transform the Embedding, Not the Input"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = ["numpy", "torch"]
+
+[project.optional-dependencies]
+training = ["imageio", "python-elf", "tensorboard", "torch-em", "torchvision"]
+plugin = ["napari", "qtpy"]
+
+[project.entry-points."napari.manifest"]
+embedwarp = "embedwarp:napari.yaml"
+
+[project.urls]
+Repository = "https://github.com/computational-cell-analytics/embedwarp"
+
+[tool.setuptools.dynamic]
+version = {attr = "embedwarp.__version__.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["embedwarp*"]
+
+[tool.setuptools.package-data]
+embedwarp = ["napari.yaml"]
