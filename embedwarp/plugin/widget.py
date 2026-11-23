@@ -1,4 +1,5 @@
-from qtpy import QtWidgets
+from qtpy import QtWidgets, QtCore
+from superqt import QLabeledSlider, QLabeledDoubleSlider
 
 from .view import MODES
 from ..model import load_embedwarp
@@ -24,7 +25,7 @@ class ViewWidget(QtWidgets.QWidget):
         self.model = None
         self.model_path = None
 
-        layout = QtWidgets.QFormLayout(self)
+        self.form = layout = QtWidgets.QFormLayout(self)
         self.mode = QtWidgets.QComboBox()
         for mode in MODES:
             self.mode.addItem(MODE_LABELS[mode], mode)
@@ -41,16 +42,24 @@ class ViewWidget(QtWidgets.QWidget):
 
         self.angles = []
         for label in ("Rotation (z)", "Tilt (y)", "Tilt (x)"):
-            angle = QtWidgets.QDoubleSpinBox()
-            angle.setRange(-360.0, 360.0)
-            angle.setSuffix(" deg")
+            angle = QLabeledSlider(QtCore.Qt.Orientation.Horizontal)
+            angle.setRange(-180, 180)
+            angle.setValue(0)
+            angle.valueChanged.connect(self.preview_view)
             self.angles.append(angle)
             layout.addRow(label, angle)
 
-        self.scale = QtWidgets.QDoubleSpinBox()
+        # The embeddings follow once the slider rests, the image follows every step.
+        self.update_timer = QtCore.QTimer(self)
+        self.update_timer.setSingleShot(True)
+        self.update_timer.setInterval(300)
+        self.update_timer.timeout.connect(self.apply_view)
+
+        self.scale = QLabeledDoubleSlider(QtCore.Qt.Orientation.Horizontal)
         self.scale.setRange(0.25, 4.0)
-        self.scale.setSingleStep(0.1)
+        self.scale.setSingleStep(0.05)
         self.scale.setValue(1.0)
+        self.scale.valueChanged.connect(self.preview_view)
         layout.addRow("Magnification", self.scale)
 
         apply_button = QtWidgets.QPushButton("Apply view")
@@ -62,9 +71,20 @@ class ViewWidget(QtWidgets.QWidget):
         button_row.addWidget(reset_button)
         layout.addRow(button_row)
 
-        self.status = QtWidgets.QLabel("The tilts apply to volumes only.")
+        self.status = QtWidgets.QLabel()
         self.status.setWordWrap(True)
         layout.addRow(self.status)
+        self.show_tilts()
+
+    def show_tilts(self):
+        """Shows the tilts for a volume only: an image rotates in its plane."""
+        try:
+            state = self.annotator_view.get_state()
+        except RuntimeError:
+            return
+        is_volume = "fpn" in state.image_embeddings
+        for angle in self.angles[1:]:
+            self.form.setRowVisible(angle, is_volume)
 
     def browse_checkpoint(self):
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "EmbedWarp checkpoint", "", "Checkpoints (*.pt)")
@@ -80,6 +100,7 @@ class ViewWidget(QtWidgets.QWidget):
         return self.model
 
     def set_view(self, angles, scale):
+        self.show_tilts()
         mode = self.mode.currentData()
         try:
             self.annotator_view.set_view(angles, scale, mode, self.get_model() if mode == "embedwarp" else None)
@@ -88,13 +109,28 @@ class ViewWidget(QtWidgets.QWidget):
             return
         self.status.setText(f"View: rotation {tuple(angles)} deg, magnification {scale:g}.")
 
+    def get_angles(self):
+        return [float(angle.value()) for angle in self.angles]
+
+    def preview_view(self):
+        self.show_tilts()
+        try:
+            self.annotator_view.preview(self.get_angles(), self.scale.value())
+        except RuntimeError as error:
+            self.status.setText(str(error))
+            return
+        self.update_timer.start()
+
     def apply_view(self):
-        self.set_view([angle.value() for angle in self.angles], self.scale.value())
+        self.update_timer.stop()
+        self.set_view(self.get_angles(), self.scale.value())
 
     def reset_view(self):
-        for angle in self.angles:
-            angle.setValue(0.0)
-        self.scale.setValue(1.0)
+        self.update_timer.stop()
+        for slider, value in [*((angle, 0) for angle in self.angles), (self.scale, 1.0)]:
+            slider.blockSignals(True)
+            slider.setValue(value)
+            slider.blockSignals(False)
         self.set_view([0.0, 0.0, 0.0], 1.0)
 
 

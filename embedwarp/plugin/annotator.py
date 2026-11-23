@@ -57,6 +57,23 @@ class AnnotatorView:
     def get_angles(self, angles):
         return tuple(angles) if self.view.spatial_dims == 3 else angles[0]
 
+    def get_transform(self, angles, scale):
+        angles = tuple(float(angle) for angle in angles)
+        if self.view.spatial_dims == 2:
+            angles = (angles[0], 0.0, 0.0)
+        return angles, float(scale)
+
+    def preview(self, angles=(0.0, 0.0, 0.0), scale=1.0):
+        """Shows the image of the view without its embeddings, while the view is being chosen."""
+        state = self.get_state()
+        if self.view is None or state.data_signature != self.signature:
+            self.attach(state, None)
+        transform = self.get_transform(angles, scale)
+        if transform == IDENTITY:
+            self.image_layer.data = self.view.data
+        else:
+            self.image_layer.data = self.view.get_view_data(self.get_angles(transform[0]), transform[1])
+
     def store_labels(self):
         """Writes what changed in the label layers of the current view back to the original orientation."""
         angles, scale = self.transform
@@ -99,10 +116,8 @@ class AnnotatorView:
         self.attach(state, model)
         self.store_labels()
 
-        angles = tuple(float(angle) for angle in angles)
-        if self.view.spatial_dims == 2:
-            angles = (angles[0], 0.0, 0.0)
-        transform = (angles, float(scale))
+        transform = self.get_transform(angles, scale)
+        angles = transform[0]
         if transform == IDENTITY:
             data, embeddings = self.view.data, self.view.embeddings
         else:

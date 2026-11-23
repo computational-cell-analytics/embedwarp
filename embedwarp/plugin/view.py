@@ -102,6 +102,11 @@ class View:
             valid_mask = self.get_valid_mask(affine)
         return view_data, view_embeddings, valid_mask
 
+    def get_view_data(self, angles, scale=1.0):
+        """The transformed data without its embeddings, fast enough to follow a slider."""
+        with torch.no_grad():
+            return self.transform_data(self.get_affine(angles, scale))
+
     def to_view(self, labels, angles, scale=1.0):
         """Transforms a label image of the data to the view."""
         return self.transform_labels(labels, self.get_affine(angles, scale))

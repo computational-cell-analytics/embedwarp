@@ -28,7 +28,7 @@ dependencies = ["micro-sam>=2", "numpy", "pooch", "torch>=2.5"]
 
 [project.optional-dependencies]
 training = ["imageio", "python-elf>=0.9", "tensorboard", "torch-em>=0.10.8", "torchvision"]
-plugin = ["napari>=0.7.1,<0.11", "qtpy"]
+plugin = ["napari>=0.7.1,<0.11", "qtpy", "superqt"]
 nninteractive = ["nibabel", "nnInteractive"]
 
 [project.urls]
