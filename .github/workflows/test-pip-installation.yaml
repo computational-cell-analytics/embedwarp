@@ -1,0 +1,62 @@
+name: test-pip-installation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-pip:
+    name: pip-install ubuntu-latest ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install PyTorch and SAM2
+        run: |
+          python -m pip install setuptools torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --no-build-isolation sam2==1.1.0
+
+      - name: Install embedwarp via pip (with dependencies)
+        run: python -m pip install pytest -e .
+
+      - name: Run tests
+        run: pytest tests
+
+  check-pip:
+    name: check pip-install ubuntu-latest 3.12
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyTorch and SAM2
+        run: |
+          python -m pip install setuptools torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --no-build-isolation sam2==1.1.0
+
+      - name: Install embedwarp via pip (with dependencies)
+        run: python -m pip install .
+
+      - name: Check the installed package
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -c "import embedwarp; print(embedwarp.__version__)"
+          python -c "from embedwarp.model import EmbedWarp2d, EmbedWarp3d, load_embedwarp"
+          python -c "from embedwarp.inference import warp_embedding_2d, warp_embedding_3d"
+          python -c "from importlib.resources import files; assert files('embedwarp').joinpath('napari.yaml').is_file()"
+          python -c "from importlib.metadata import entry_points; assert entry_points(group='napari.manifest', name='embedwarp')"
