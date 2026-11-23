@@ -3,6 +3,7 @@ channels:
     - conda-forge
 dependencies:
     - imageio
+    - micro_sam >=2
     - napari >=0.7.1,<0.11
     - numpy
     - pip
@@ -13,5 +14,3 @@ dependencies:
     - tensorboard
     - torch_em >=0.10.8
     - torchvision
-    - pip:
-        - micro-sam >=2
