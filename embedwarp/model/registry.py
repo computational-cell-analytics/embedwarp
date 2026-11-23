@@ -4,7 +4,7 @@ import os
 
 import pooch
 
-RELEASE_URL = "https://github.com/computational-cell-analytics/embedwarp/releases/download/weights-v1"
+RELEASE_URL = "https://github.com/computational-cell-analytics/embedwarp/releases/download/model-weights"
 # The SHA-256 hash of every released file, <name>.pt.
 MODELS = {
     "embedwarp_lm_2d": "35da2c6275c8b3bad60a5c16d87f326a2cf9511f47afe85cbcd2898b5885d1d9",
