@@ -3,6 +3,7 @@ import copy
 import torch
 import torch.nn as nn
 
+from ..model.registry import get_checkpoint
 from .network import NUM_INTERACTION_CHANNELS
 
 
@@ -100,18 +101,18 @@ class PromptableNNInteractive(nn.Module):
         return self.decoder(skips)
 
 
-def load_adapter(network, checkpoint_path, device=None):
+def load_adapter(network, checkpoint="nninteractive_adapter", device=None):
     """Loads the trained prompt adapter around the pretrained network of nnInteractive.
 
     Args:
         network: The pretrained network, see `load_nninteractive`.
-        checkpoint_path: The path to the adapter checkpoint, e.g. nninteractive_adapter.pt.
+        checkpoint: The name of the released adapter, or the path to an adapter checkpoint.
         device: The device for the adapter. By default the device of the network.
 
     Returns:
         The PromptableNNInteractive, in evaluation mode.
     """
-    state = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    state = torch.load(get_checkpoint(checkpoint), map_location="cpu", weights_only=False)
     model = PromptableNNInteractive(network, state["embed_stage"], state["adapter_kwargs"])
     model.adapter.load_state_dict(state["adapter"])
     model.decoder.load_state_dict(state["decoder"])

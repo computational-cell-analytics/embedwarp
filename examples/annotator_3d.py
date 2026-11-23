@@ -4,7 +4,7 @@ Choose a rotation in the 'EmbedWarp view' widget (in plane, or a tilt about y or
 in it. The volume is the centre of a small crop from https://doi.org/10.1186/s12859-022-04737-4, small enough in
 plane that micro-sam does not tile its embeddings, which the view does not support.
 
-Usage: python examples/annotator_3d.py --checkpoint embedwarp_lm_3d.pt
+Usage: python examples/annotator_3d.py
 """
 
 import os
@@ -25,7 +25,7 @@ VIEW_SIZE = 768
 
 def parse_args():
     parser = argparse.ArgumentParser(description="The annotator with rotated views of a volume")
-    parser.add_argument("--checkpoint", default=None, help="Path to the EmbedWarp3d checkpoint (embedwarp_lm_3d.pt)")
+    parser.add_argument("--checkpoint", default="embedwarp_lm_3d", help="Released EmbedWarp3d or path to one")
     parser.add_argument("--model_type", default="hvit_s_cells", help="micro-sam2 model")
     return parser.parse_args()
 

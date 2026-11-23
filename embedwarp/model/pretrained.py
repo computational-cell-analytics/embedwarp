@@ -1,5 +1,6 @@
 import torch
 
+from .registry import get_checkpoint
 from .embedwarp import EmbedWarp2d, EmbedWarp3d
 
 MODEL_CLASSES = {"EmbedWarp2d": EmbedWarp2d, "EmbedWarp3d": EmbedWarp3d}
@@ -11,19 +12,19 @@ def strip_compiled_prefix(state):
     return {key.removeprefix(COMPILED_PREFIX): value for key, value in state.items()}
 
 
-def load_embedwarp(checkpoint_path, device=None):
+def load_embedwarp(checkpoint, device=None):
     """Loads a trained EmbedWarp model, a released one or one from `embedwarp.training`.
 
     The checkpoint stores the class and the architecture of the model, so nothing else is needed.
 
     Args:
-        checkpoint_path: The path to the checkpoint.
+        checkpoint: The name of a released model, e.g. 'embedwarp_lm_2d', or the path to a checkpoint.
         device: The device for the model.
 
     Returns:
         The model, in evaluation mode.
     """
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    checkpoint = torch.load(get_checkpoint(checkpoint), map_location="cpu", weights_only=False)
     init = checkpoint["init"]
     model_cls = MODEL_CLASSES[init["model_class"].rsplit(".", 1)[-1]]
     model = model_cls(**init["model_kwargs"])

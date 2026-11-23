@@ -26,24 +26,26 @@ micro-sam2 encoder and the annotator plugin. On a computer with an NVIDIA GPU, a
 from embedwarp.model import load_embedwarp
 from embedwarp.inference import warp_embedding_2d
 
-model = load_embedwarp("embedwarp_lm_2d.pt", device="cuda")
+model = load_embedwarp("embedwarp_lm_2d", device="cuda")
 warped, mask = warp_embedding_2d(model, embedding, angles_deg)
 ```
+
+The released models are downloaded on first use; `load_embedwarp` also takes the path to a checkpoint.
 
 `warp_embedding_3d` does the same for volumes. `scripts/warp_2d.py` and `scripts/warp_3d.py` run the whole path
 with micro-sam2.
 
 | Model | Encoder | Data |
 |---|---|---|
-| `embedwarp_lm_2d.pt` | micro-sam2 (`hvit_s_cells`) | light microscopy, 2D |
-| `embedwarp_lm_3d.pt` | micro-sam2 (`hvit_s_cells`) | light microscopy, 3D |
-| `embedwarp_em_3d.pt` | micro-sam2 (`hvit_s_cells`) | electron microscopy, 3D |
-| `embedwarp_medical_imaging.pt` | nnInteractive | medical imaging, 3D |
+| `embedwarp_lm_2d` | micro-sam2 (`hvit_s_cells`) | light microscopy, 2D |
+| `embedwarp_lm_3d` | micro-sam2 (`hvit_s_cells`) | light microscopy, 3D |
+| `embedwarp_em_3d` | micro-sam2 (`hvit_s_cells`) | electron microscopy, 3D |
+| `embedwarp_medical_imaging` | nnInteractive | medical imaging, 3D |
 
 ## Medical imaging with nnInteractive
 
 nnInteractive reads the prompts at its input, so it has no embedding to reuse. `embedwarp.nninteractive` adds one:
-the image is embedded once without prompts, a prompt adapter (`nninteractive_adapter.pt`) segments from the
+the image is embedded once without prompts, a prompt adapter (`nninteractive_adapter`) segments from the
 embedding and point prompts, and EmbedWarp rotates the embedding for a rotated view.
 
 ```python
@@ -52,7 +54,7 @@ from embedwarp.nninteractive import ViewSegmenter, load_adapter, load_nninteract
 
 network = load_nninteractive("nnInteractive_v1.0")
 segmenter = ViewSegmenter(
-    network, load_adapter(network, "nninteractive_adapter.pt"), load_embedwarp("embedwarp_medical_imaging.pt")
+    network, load_adapter(network), load_embedwarp("embedwarp_medical_imaging")
 )
 embedding = segmenter.embed(view)
 rotated_embedding, valid = segmenter.rotate(embedding, angles=(30, 0, 0))

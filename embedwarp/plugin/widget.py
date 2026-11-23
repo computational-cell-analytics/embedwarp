@@ -31,7 +31,7 @@ class ViewWidget(QtWidgets.QWidget):
         layout.addRow("Embeddings", self.mode)
 
         self.checkpoint = QtWidgets.QLineEdit()
-        self.checkpoint.setPlaceholderText("Path to the EmbedWarp checkpoint")
+        self.checkpoint.setPlaceholderText("Name of a released model or path to a checkpoint")
         browse = QtWidgets.QPushButton("Browse")
         browse.clicked.connect(self.browse_checkpoint)
         checkpoint_row = QtWidgets.QHBoxLayout()
@@ -83,7 +83,7 @@ class ViewWidget(QtWidgets.QWidget):
         mode = self.mode.currentData()
         try:
             self.annotator_view.set_view(angles, scale, mode, self.get_model() if mode == "embedwarp" else None)
-        except (RuntimeError, ValueError, FileNotFoundError) as error:
+        except (RuntimeError, ValueError, OSError) as error:
             self.status.setText(str(error))
             return
         self.status.setText(f"View: rotation {tuple(angles)} deg, magnification {scale:g}.")
@@ -103,7 +103,8 @@ def view_annotator(image, checkpoint_path=None, **annotator_kwargs):
 
     Args:
         image: The image or volume.
-        checkpoint_path: The path to the EmbedWarp checkpoint for the 'embedwarp' mode of the widget.
+        checkpoint_path: The name of a released EmbedWarp model, or the path to a checkpoint, for the
+            'embedwarp' mode of the widget.
         annotator_kwargs: The arguments of `micro_sam.sam_annotator.annotator.annotator`.
 
     Returns:

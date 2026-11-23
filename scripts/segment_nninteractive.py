@@ -5,7 +5,7 @@ once. For the rotated view the embedding is rotated (EmbedWarp and the prompt ad
 from a click at the centre. The result is compared with the segmentation from encoding the rotated view again.
 
 Usage: python scripts/segment_nninteractive.py --volume ct.nii.gz --point 243 279 555 --angles 30 0 0 \
-    --model_dir nnInteractive_v1.0 --adapter nninteractive_adapter.pt --checkpoint embedwarp_medical_imaging.pt
+    --model_dir nnInteractive_v1.0
 """
 
 import argparse
@@ -33,8 +33,8 @@ def parse_args():
     )
     parser.add_argument("--mode", default="hybrid", choices=MODES, help="How the embedding is rotated")
     parser.add_argument("--model_dir", required=True, help="Folder of the pretrained nnInteractive model")
-    parser.add_argument("--adapter", required=True, help="Path to the prompt adapter (nninteractive_adapter.pt)")
-    parser.add_argument("--checkpoint", required=True, help="Path to EmbedWarp3d (embedwarp_medical_imaging.pt)")
+    parser.add_argument("--adapter", default="nninteractive_adapter", help="Released adapter or path to one")
+    parser.add_argument("--checkpoint", default="embedwarp_medical_imaging", help="Released EmbedWarp3d or a path")
     parser.add_argument("--output", default=None, help="Optional .npz file for the rotated view and its masks")
     return parser.parse_args()
 

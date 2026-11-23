@@ -3,7 +3,7 @@
 The view is the centre of the image. Its embedding from micro-sam2 (uSAM2) is warped to the rotated and magnified
 view, and compared with the embedding of that view from the encoder, the result EmbedWarp replaces.
 
-Usage: python scripts/warp_2d.py --image image.tif --checkpoint embedwarp_lm_2d.pt --angle 30 --scale 1.5
+Usage: python scripts/warp_2d.py --image image.tif --angle 30 --scale 1.5
 """
 
 import argparse
@@ -24,7 +24,7 @@ from embedwarp.geometry import apply_affine, get_affine_2d, sample_view_2d
 def parse_args():
     parser = argparse.ArgumentParser(description="Warp the embedding of an image with EmbedWarp2d")
     parser.add_argument("--image", required=True, help="Path to the image")
-    parser.add_argument("--checkpoint", required=True, help="Path to the EmbedWarp2d checkpoint")
+    parser.add_argument("--checkpoint", default="embedwarp_lm_2d", help="Released EmbedWarp2d or path to one")
     parser.add_argument("--angle", type=float, default=30.0, help="Rotation in degrees")
     parser.add_argument("--scale", type=float, default=1.0, help="Magnification")
     parser.add_argument("--view_size", type=int, default=512, help="Side length of the view in image pixels")

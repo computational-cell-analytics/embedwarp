@@ -3,7 +3,7 @@
 The view is the centre of the volume. Its slice-wise embedding from micro-sam2 (uSAM2) is warped to the rotated
 view, and compared with the embedding of that view from the encoder, the result EmbedWarp replaces.
 
-Usage: python scripts/warp_3d.py --volume volume.h5 --key raw --checkpoint embedwarp_lm_3d.pt --angles 30 0 0
+Usage: python scripts/warp_3d.py --volume volume.h5 --key raw --angles 30 0 0
 """
 
 import argparse
@@ -24,7 +24,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Warp the embedding of a volume with EmbedWarp3d")
     parser.add_argument("--volume", required=True, help="Path to the volume")
     parser.add_argument("--key", default=None, help="Internal path of the data in the file, e.g. for hdf5")
-    parser.add_argument("--checkpoint", required=True, help="Path to the EmbedWarp3d checkpoint")
+    parser.add_argument("--checkpoint", default="embedwarp_lm_3d", help="Released EmbedWarp3d or path to one")
     parser.add_argument(
         "--angles", type=float, nargs=3, default=(30.0, 0.0, 0.0), metavar=("Z", "Y", "X"), help="Rotation in degrees"
     )

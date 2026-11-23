@@ -7,6 +7,7 @@ dependencies:
     - napari >=0.7.1,<0.11
     - numpy
     - pip
+    - pooch
     - pyqt6
     - python >=3.11
     - python-elf >=0.9
