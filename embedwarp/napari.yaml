@@ -1,0 +1,10 @@
+name: embedwarp
+display_name: EmbedWarp
+contributions:
+  commands:
+    - id: embedwarp.view_widget
+      python_name: embedwarp.plugin.widget:ViewWidget
+      title: Rotate and magnify the view of the micro-sam2 annotator
+  widgets:
+    - command: embedwarp.view_widget
+      display_name: EmbedWarp

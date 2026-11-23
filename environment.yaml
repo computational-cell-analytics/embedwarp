@@ -1,0 +1,17 @@
+name: embedwarp
+channels:
+    - conda-forge
+dependencies:
+    - imageio
+    - micro_sam >=2
+    - napari >=0.7.1,<0.11
+    - numpy
+    - pip
+    - pooch
+    - pyqt6
+    - python >=3.11
+    - python-elf >=0.9
+    - pytorch >=2.5
+    - tensorboard
+    - torch_em >=0.10.8
+    - torchvision

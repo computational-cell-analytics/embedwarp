@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "embedwarp"
+description = "EmbedWarp: Transform the Embedding, Not the Input"
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [{name = "Anwai Archit"}, {name = "Fatma Müge Tekin"}]
+requires-python = ">=3.11"
+dynamic = ["version"]
+classifiers = [
+    "Framework :: napari",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = ["micro-sam>=2", "numpy", "pooch", "torch>=2.5"]
+
+[project.optional-dependencies]
+training = ["imageio", "python-elf>=0.9", "tensorboard", "torch-em>=0.10.8", "torchvision"]
+plugin = ["napari>=0.7.1,<0.11", "qtpy", "superqt"]
+nninteractive = ["nibabel", "nnInteractive"]
+
+[project.urls]
+"Bug Tracker" = "https://github.com/computational-cell-analytics/embedwarp/issues"
+"Source Code" = "https://github.com/computational-cell-analytics/embedwarp"
+
+[project.entry-points."napari.manifest"]
+embedwarp = "embedwarp:napari.yaml"
+
+[tool.setuptools.dynamic]
+version = {attr = "embedwarp.__version__.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["embedwarp*"]
+
+[tool.setuptools.package-data]
+embedwarp = ["napari.yaml"]
