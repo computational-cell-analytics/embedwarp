@@ -9,10 +9,9 @@ dependencies:
     - pyqt6
     - python >=3.11
     - python-elf >=0.9
-    # Add "pytorch=*=cuda*" on a computer with an NVIDIA GPU, so that conda does not install the CPU version.
     - pytorch >=2.5
     - tensorboard
     - torch_em >=0.10.8
     - torchvision
-    # embedwarp itself is installed from source, with 'pip install -e .'.
-    # The micro-sam2 encoder and the annotator plugin also need micro-sam, installed from its source.
+    - pip:
+        - micro-sam >=2

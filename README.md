@@ -16,8 +16,9 @@ conda activate embedwarp
 pip install -e .
 ```
 
-The micro-sam2 encoder and the annotator plugin also need
-[micro-sam](https://github.com/computational-cell-analytics/micro-sam).
+This installs [micro-sam](https://github.com/computational-cell-analytics/micro-sam) 2 with pip, for the micro-sam2
+encoder and the annotator plugin. On a computer with an NVIDIA GPU, add `"pytorch=*=cuda*"` to `environment.yaml`, so
+that conda does not install the CPU version of PyTorch.
 
 ## Inference
 
