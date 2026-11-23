@@ -114,9 +114,10 @@ def get_rotation_matrices_3d(angles_deg):
 
 def get_rotation_angle_3d(angles_deg):
     """The (B,) angle in degrees of the rotation that the (z, y, x) angles give together."""
-    rotation = get_rotation_matrices_3d(angles_deg.double())
+    # In float64 on the CPU, since MPS has no float64.
+    rotation = get_rotation_matrices_3d(angles_deg.detach().cpu().double())
     trace = rotation.diagonal(dim1=-2, dim2=-1).sum(-1)
-    return torch.rad2deg(torch.arccos(torch.clamp((trace - 1) / 2, -1.0, 1.0))).float()
+    return torch.rad2deg(torch.arccos(torch.clamp((trace - 1) / 2, -1.0, 1.0))).float().to(angles_deg.device)
 
 
 def get_rotation_extents_3d(angles_deg):

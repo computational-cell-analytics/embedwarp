@@ -15,6 +15,7 @@ import nibabel as nib
 
 import torch
 
+from embedwarp.device import get_device
 from embedwarp.model import load_embedwarp
 from embedwarp.nninteractive.network import PATCH_SIZE
 from embedwarp.geometry import center_view, get_affine_3d, sample_view_3d
@@ -45,7 +46,7 @@ def dice(a, b):
 
 def main():
     args = parse_args()
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = get_device()
     network = load_nninteractive(args.model_dir, device=device)
     segmenter = ViewSegmenter(
         network, load_adapter(network, args.adapter), load_embedwarp(args.checkpoint, device=device)

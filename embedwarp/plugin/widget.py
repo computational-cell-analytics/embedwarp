@@ -107,8 +107,7 @@ class ViewWidget(QtWidgets.QWidget):
         self.model_choice.clear()
         for name in names:
             self.model_choice.addItem(MODEL_LABELS[name], name)
-        if current in names:
-            self.model_choice.setCurrentIndex(self.model_choice.findData(current))
+        self.model_choice.setCurrentIndex(names.index(current) if current in names else 0 if names else -1)
         self.model_choice.blockSignals(False)
 
     def update_model(self):

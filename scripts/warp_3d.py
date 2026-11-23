@@ -13,6 +13,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+from embedwarp.device import get_device
 from embedwarp.model import load_embedwarp
 from embedwarp.data import ContextVolumeDataset
 from embedwarp.inference import warp_embedding_3d
@@ -46,7 +47,7 @@ def masked_cosine(a, b, mask):
 
 def main():
     args = parse_args()
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = get_device()
     image_encoder = MicroSAM2Encoder(args.model_type, device=device)
     encoder = SliceEncoder(image_encoder, target_size=image_encoder.image_size)
     model = load_embedwarp(args.checkpoint, device=device)

@@ -3,6 +3,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .base import Encoder
+from ..device import get_device
 
 # The pixel statistics of SAM for intensities in [0, 255].
 PIXEL_MEAN = (123.675, 116.28, 103.53)
@@ -40,7 +41,7 @@ class MicroSAM2Encoder(Encoder):
     def __init__(self, model_type="hvit_s_cells", device=None, checkpoint_path=None, compile_encoder=False):
         from micro_sam.v2.util import get_sam2_model
 
-        self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        self.device = get_device(device)
         model = get_sam2_model(model_type=model_type, device=self.device, checkpoint_path=checkpoint_path)
         self.image_size = model.image_size
         self.network = SAM2ImageEmbedding(model).to(self.device).eval()

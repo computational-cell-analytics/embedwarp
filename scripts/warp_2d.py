@@ -14,6 +14,7 @@ import imageio.v3 as imageio
 import torch
 import torch.nn.functional as F
 
+from embedwarp.device import get_device
 from embedwarp.model import load_embedwarp
 from embedwarp.data.image import build_canvas
 from embedwarp.encoder import MicroSAM2Encoder
@@ -40,7 +41,7 @@ def masked_cosine(a, b, mask):
 
 def main():
     args = parse_args()
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = get_device()
     encoder = MicroSAM2Encoder(args.model_type, device=device)
     model = load_embedwarp(args.checkpoint, device=device)
 

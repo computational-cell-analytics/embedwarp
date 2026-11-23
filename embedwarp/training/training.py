@@ -4,6 +4,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from ..model import EmbedWarp3d
+from ..device import get_device
 from .logger import EmbedWarpLogger
 from .loss import MaskedEmbeddingLoss
 from .trainer import EmbedWarp2dTrainer, EmbedWarp3dTrainer
@@ -61,7 +62,7 @@ def train_embedwarp(
     Returns:
         The path to the best checkpoint.
     """
-    device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    device = get_device(device)
     checkpoint_folder = os.path.join(save_root or ".", "checkpoints", name)
     best_checkpoint = os.path.join(checkpoint_folder, "best.pt")
     can_resume = resume and os.path.exists(os.path.join(checkpoint_folder, "latest.pt"))

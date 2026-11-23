@@ -107,14 +107,13 @@ class AnnotatorView:
             self.viewer.layers[name].data = shown
             self.viewer.layers[name].refresh()
 
-    def set_view(self, angles=(0.0, 0.0, 0.0), scale=1.0, mode="embedwarp", model=None):
+    def set_view(self, angles=(0.0, 0.0, 0.0), scale=1.0, model=None):
         """Shows the view after rotating by angles and magnifying by scale.
 
         Args:
             angles: The rotation in degrees, ordered (z, y, x). An image uses the first angle only.
             scale: The magnification.
-            mode: How the embeddings of the view are obtained, see `embedwarp.plugin.view.View.get_view`.
-            model: The trained EmbedWarp model for the 'embedwarp' mode.
+            model: The trained EmbedWarp model.
         """
         from micro_sam.sam_annotator import util as vutil
 
@@ -127,7 +126,7 @@ class AnnotatorView:
         if transform == IDENTITY:
             data, embeddings = self.view.data, self.view.embeddings
         else:
-            data, embeddings, _ = self.view.get_view(self.get_angles(angles), scale, mode)
+            data, embeddings, _ = self.view.get_view(self.get_angles(angles), scale)
         self.transform = transform
 
         self.image_layer.data = data

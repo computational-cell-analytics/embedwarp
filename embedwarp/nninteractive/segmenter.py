@@ -30,10 +30,16 @@ class ViewSegmenter:
         self.backgrounds = {}
 
     @torch.no_grad()
+    def autocast(self):
+        """Mixed precision on a GPU, CUDA or MPS."""
+        dtype = autocast_dtype(self.device)
+        return torch.autocast(self.device.type, dtype=dtype, enabled=self.device.type in ("cuda", "mps"))
+
     def embed(self, view):
         """The embedding of a normalized (1, 1, D, H, W) view: the levels the adapter reads, the embedding last."""
-        levels = encode_levels(self.network, view, stop=self.adapter.embed_stage)
-        return [levels[level] for level in self.levels]
+        with self.autocast():
+            levels = encode_levels(self.network, view, stop=self.adapter.embed_stage)
+        return [levels[level].float() for level in self.levels]
 
     def get_background(self, shape):
         """The embedding of an empty view, which fills the region a rotated view does not cover."""
@@ -94,7 +100,6 @@ class ViewSegmenter:
         labels = [1] * len(points) if labels is None else labels
         shape = tuple(size * 2 ** self.adapter.embed_stage for size in embedding[-1].shape[2:])
         interactions = build_interactions(shape, points, labels, prev_seg, device=self.device)[None]
-        dtype = autocast_dtype(self.device)
-        with torch.autocast(self.device.type, dtype=dtype, enabled=self.device.type == "cuda"):
+        with self.autocast():
             logits = self.adapter(embedding, interactions)
         return logits[0].argmax(0).bool()

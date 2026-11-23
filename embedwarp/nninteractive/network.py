@@ -1,5 +1,7 @@
 import torch
 
+from ..device import get_device
+
 # The window nnInteractive segments, and the encoder level whose features are the embedding.
 PATCH_SIZE = (192, 192, 192)
 EMBED_STAGE = 2
@@ -26,7 +28,7 @@ def load_nninteractive(model_dir, device=None):
     """
     from nnInteractive.inference.inference_session import nnInteractiveInferenceSession
 
-    device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    device = get_device(device)
     session = nnInteractiveInferenceSession(device=device, use_torch_compile=False, verbose=False, do_autozoom=True)
     session.initialize_from_trained_model_folder(model_dir)
     network = session.network.eval()
