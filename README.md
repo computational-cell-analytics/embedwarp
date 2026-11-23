@@ -40,6 +40,29 @@ with micro-sam2.
 | `embedwarp_em_3d.pt` | micro-sam2 (`hvit_s_cells`) | electron microscopy, 3D |
 | `embedwarp_medical_imaging.pt` | nnInteractive | medical imaging, 3D |
 
+## Medical imaging with nnInteractive
+
+nnInteractive reads the prompts at its input, so it has no embedding to reuse. `embedwarp.nninteractive` adds one:
+the image is embedded once without prompts, a prompt adapter (`nninteractive_adapter.pt`) segments from the
+embedding and point prompts, and EmbedWarp rotates the embedding for a rotated view.
+
+```python
+from embedwarp.model import load_embedwarp
+from embedwarp.nninteractive import ViewSegmenter, load_adapter, load_nninteractive
+
+network = load_nninteractive("nnInteractive_v1.0")
+segmenter = ViewSegmenter(
+    network, load_adapter(network, "nninteractive_adapter.pt"), load_embedwarp("embedwarp_medical_imaging.pt")
+)
+embedding = segmenter.embed(view)
+rotated_embedding, valid = segmenter.rotate(embedding, angles=(30, 0, 0))
+mask = segmenter.segment(rotated_embedding, points=[(96, 96, 96)])
+```
+
+`scripts/segment_nninteractive.py` runs this on a NIfTI volume. It needs
+[nnInteractive](https://github.com/MIC-DKFZ/nnInteractive) and its pretrained model, whose license
+(CC BY-NC-SA 4.0) also covers the adapter.
+
 ## Training
 
 ```bash

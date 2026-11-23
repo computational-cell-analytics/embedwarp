@@ -1,8 +1,8 @@
 import torch
 
 from embedwarp.geometry import (
-    apply_affine, center_view, get_affine_2d, get_affine_3d, invert_affine, sample_view_2d, sample_view_3d,
-    valid_mask_3d, view_mask_2d,
+    apply_affine, center_view, get_affine_2d, get_affine_3d, get_rotation_angle_3d, invert_affine, sample_view_2d,
+    sample_view_3d, valid_mask_3d, view_mask_2d,
 )
 
 
@@ -62,3 +62,8 @@ def test_invert_affine_restores_the_view():
     view = apply_affine(labels, affine, mode="nearest")
     assert not torch.equal(view, labels)
     assert torch.equal(apply_affine(view, invert_affine(affine), mode="nearest"), labels)
+
+
+def test_rotation_angle_3d():
+    angles = torch.tensor([[0.0, 0.0, 0.0], [30.0, 0.0, 0.0], [0.0, -45.0, 0.0], [90.0, 90.0, 0.0]])
+    assert torch.allclose(get_rotation_angle_3d(angles), torch.tensor([0.0, 30.0, 45.0, 120.0]), atol=1e-3)

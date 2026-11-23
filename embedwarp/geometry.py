@@ -95,6 +95,13 @@ def get_rotation_matrices_3d(angles_deg):
     return rot_z @ rot_y @ rot_x
 
 
+def get_rotation_angle_3d(angles_deg):
+    """The (B,) angle in degrees of the rotation that the (z, y, x) angles give together."""
+    rotation = get_rotation_matrices_3d(angles_deg.double())
+    trace = rotation.diagonal(dim1=-2, dim2=-1).sum(-1)
+    return torch.rad2deg(torch.arccos(torch.clamp((trace - 1) / 2, -1.0, 1.0))).float()
+
+
 def get_rotation_extents_3d(angles_deg):
     """The (B, 3) extent the unit cube gains per axis under the rotation: sum_j |R_ij|."""
     return get_rotation_matrices_3d(angles_deg).abs().sum(dim=-1)

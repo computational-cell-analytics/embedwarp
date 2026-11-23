@@ -37,6 +37,7 @@ jobs:
           python -c "import embedwarp; print(embedwarp.__version__)"
           python -c "from embedwarp.model import EmbedWarp2d, EmbedWarp3d, load_embedwarp"
           python -c "from embedwarp.inference import warp_embedding_2d, warp_embedding_3d"
+          python -c "from embedwarp.nninteractive import ViewSegmenter, load_adapter, load_nninteractive"
           python -c "from importlib.resources import files; assert files('embedwarp').joinpath('napari.yaml').is_file()"
           python -c "from importlib.metadata import entry_points; assert entry_points(group='napari.manifest', name='embedwarp')"
 
